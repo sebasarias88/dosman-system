@@ -10,6 +10,7 @@ import { setActiveBranchId } from '@/features/auth/active-branch'
 import { signOut } from '@/features/auth/auth-api'
 import { HelpChat } from '@/features/assistant/help-chat'
 import { useStaff } from '@/features/auth/use-staff'
+import { useManualPrintWatch } from '@/features/printing/use-manual-print-watch'
 import { cn } from '@/lib/cn'
 import { ROLE_LABELS } from '@/types/app'
 
@@ -179,6 +180,7 @@ function CompactRail({ onOpenMenu, onHelp }: { onOpenMenu: () => void; onHelp: (
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  useManualPrintWatch()
   const [menuOpen, setMenuOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const openHelp = () => {

@@ -71,6 +71,12 @@ function alertText(action: string, d: Record<string, unknown>): string {
       return `Canceló el pedido #${num(d, 'order_number')} (${money(d.amount)})${reason}`
     case 'order.discount':
       return `Descuento de ${money(d.discount)} en el pedido #${num(d, 'order_number')}${reason}`
+    case 'print.reprint_receipt':
+      return `Reimprimió el recibo del pedido #${num(d, 'order_number')} (${money(d.amount)})\n🗄️ La impresora abrió el cajón sin una venta nueva`
+    case 'print.reprint_kitchen':
+      return `Reimprimió la comanda del pedido #${num(d, 'order_number')}\n🗄️ La impresora abrió el cajón sin una venta nueva`
+    case 'print.manual':
+      return `Imprimió la pantalla por fuera del sistema (Ctrl+P)\n🗄️ La impresora abrió el cajón sin una venta`
     case 'inventory.waste':
       return `Merma de ${quantity(d.unit, num(d, 'quantity'))} de ${str(d, 'supply')} (${money(d.value)})${reason}`
     case 'inventory.count':

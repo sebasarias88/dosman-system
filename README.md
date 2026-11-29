@@ -121,8 +121,11 @@ En desarrollo local la IA no se conecta; con `ASSISTANT_FAKE=on` en `.dev.vars` 
    "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --app=https://dosman-system.<cuenta>.workers.dev/pos
    ```
 
-3. Si compran cajón monedero (puerto RJ11 de la impresora), activar en el driver la opción de
-   **abrir el cajón al imprimir**: así solo se abre al imprimir un recibo de cobro.
+3. Si hay cajón monedero (puerto RJ11 de la impresora), activar en el driver la opción de
+   **abrir el cajón al imprimir**. El driver lo abre con **cada** impresión, por eso el sistema
+   registra y avisa a los dueños cada reimpresión de recibo o comanda y cada impresión hecha por
+   fuera (Ctrl+P). Si las comandas salen por la misma impresora también abren el cajón: lo ideal es
+   una impresora aparte para preparación.
 4. En la caja, el botón de ajustes (arriba a la derecha) define si este equipo imprime el recibo al
    cobrar y la comanda al enviar el pedido.
 

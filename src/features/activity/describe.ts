@@ -16,6 +16,7 @@ const str = (d: Details, key: string) => (typeof d[key] === 'string' ? (d[key] a
 const money = (d: Details, key: string) => formatCurrency(num(d, key))
 const reason = (d: Details) => (str(d, 'reason') ? `Motivo: ${str(d, 'reason')}` : undefined)
 const order = (d: Details) => `pedido #${num(d, 'order_number')}`
+const DRAWER = 'La impresora abre el cajón del dinero'
 
 const ROLE_NAMES: Record<string, string> = {
   owner: 'dueño',
@@ -93,6 +94,18 @@ export function describeEvent(entry: ActivityEntry, branchNames: Map<string, str
       return { title: `Venta fiada de ${money(d, 'amount')} (${order(d)})` }
     case 'order.move_table':
       return { title: `Pasó el ${order(d)} de ${str(d, 'from')} a ${str(d, 'to')}` }
+
+    // Prints (the printer opens the cash drawer) --------------------------------
+    case 'print.reprint_receipt':
+      return { title: `Reimprimió el recibo del ${order(d)} (${money(d, 'amount')})`, detail: DRAWER }
+    case 'print.reprint_kitchen':
+      return { title: `Reimprimió la comanda del ${order(d)}`, detail: DRAWER }
+    case 'print.manual':
+      return { title: 'Imprimió la pantalla por fuera del sistema (Ctrl+P)', detail: DRAWER }
+    case 'print.bill':
+      return { title: `Imprimió la cuenta del ${order(d)} (${money(d, 'amount')})` }
+    case 'print.cash_report':
+      return { title: 'Imprimió el resumen del cierre de caja' }
 
     // Inventory -------------------------------------------------------------
     case 'inventory.waste': {
@@ -219,7 +232,7 @@ export function describeEvent(entry: ActivityEntry, branchNames: Map<string, str
 export const ACTIVITY_GROUPS = [
   { id: 'all', label: 'Todo', prefixes: [] },
   { id: 'sales', label: 'Ventas y anulaciones', prefixes: ['order.', 'order_item.'] },
-  { id: 'cash', label: 'Caja y abonos', prefixes: ['cash.', 'customer.'] },
+  { id: 'cash', label: 'Caja, abonos e impresiones', prefixes: ['cash.', 'customer.', 'print.'] },
   {
     id: 'inventory',
     label: 'Inventario y compras',

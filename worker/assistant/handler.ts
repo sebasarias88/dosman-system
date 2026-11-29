@@ -15,7 +15,8 @@ import { manualFor } from './manual'
 const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it'
 const FALLBACK_MODEL = '@cf/qwen/qwen3-30b-a3b-fp8'
 const MAX_MESSAGES = 10
-const MAX_CHARS = 800
+// Long questions (and the previous answers kept as context) fit without being cut.
+const MAX_CHARS = 2000
 
 const ROLE_NAMES: Record<string, string> = {
   owner: 'dueño',
@@ -90,41 +91,79 @@ async function loadBranch(env: Env, session: StaffSession, branchId: unknown): P
   return branch ?? null
 }
 
-/** Text of a Workers AI answer (models return either `response` or OpenAI-style `choices`). */
+/** Text out of any content shape: a string, or a list of parts like [{ type: 'text', text }]. */
+function partsText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (Array.isArray(content)) {
+    return content
+      .map((part) =>
+        typeof part === 'string'
+          ? part
+          : typeof (part as { text?: unknown })?.text === 'string'
+            ? (part as { text: string }).text
+            : '',
+      )
+      .join('')
+  }
+  return ''
+}
+
+/**
+ * Text of a Workers AI answer. Models answer in different shapes:
+ * `response` (classic), OpenAI-style `choices`, or Responses-style `output`.
+ */
 function answerText(result: unknown): string {
-  const r = result as { response?: unknown; choices?: { message?: { content?: unknown } }[] }
+  const r = (result ?? {}) as {
+    response?: unknown
+    choices?: { message?: { content?: unknown } }[]
+    output?: { content?: unknown }[]
+    output_text?: unknown
+  }
   const raw =
-    typeof r.response === 'string'
-      ? r.response
-      : typeof r.choices?.[0]?.message?.content === 'string'
-        ? r.choices[0].message.content
-        : ''
+    partsText(r.response) ||
+    partsText(r.choices?.[0]?.message?.content) ||
+    partsText(r.output_text) ||
+    (r.output ?? []).map((o) => partsText(o?.content)).join('')
   // Some models write their reasoning between <think> tags: never show it.
   return raw.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
 }
 
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 300)
+
+/**
+ * Gemma 4 and Qwen 3 "think" before answering. On broad questions the thinking used up all the
+ * tokens: the answer came back empty after a long wait and the chat looked frozen. We ask them
+ * not to think, give room for long answers, and keep a plain attempt and a second model as backups.
+ */
 async function ask(env: Env, messages: { role: string; content: string }[]): Promise<string> {
   if (!env.AI) throw new Error('AI binding missing')
-  const models = [env.ASSISTANT_MODEL ?? DEFAULT_MODEL, FALLBACK_MODEL]
-  let lastError: unknown
-  for (const model of models) {
+  const main = env.ASSISTANT_MODEL ?? DEFAULT_MODEL
+  const noThinking = { chat_template_kwargs: { enable_thinking: false } }
+  const attempts: [string, Record<string, unknown>][] = [
+    [main, { ...noThinking, max_completion_tokens: 1500 }],
+    [main, { max_completion_tokens: 4000 }],
+    [FALLBACK_MODEL, { ...noThinking, max_tokens: 1500 }],
+  ]
+  const failures: string[] = []
+  for (const [model, options] of attempts) {
     try {
       const result = await env.AI.run(
         model as Parameters<Ai['run']>[0],
-        {
-          messages,
-          max_tokens: 700,
-          temperature: 0.2,
-        } as never,
+        { messages, temperature: 0.2, ...options } as never,
       )
       const text = answerText(result)
       if (text) return text
+      // Log the shape (never the content) so a format change is easy to spot in the Worker logs.
+      const shape = JSON.stringify(result, (_key, value: unknown) =>
+        typeof value === 'string' ? `<${value.length} chars>` : value,
+      ).slice(0, 400)
+      failures.push(`${model}: empty answer ${shape}`)
     } catch (error) {
-      lastError = error
-      console.error('Assistant model failed', model, error)
+      failures.push(`${model}: ${errorText(error)}`)
     }
   }
-  throw lastError instanceof Error ? lastError : new Error('Empty answer')
+  console.error('Assistant failed', failures)
+  throw new Error(failures.join(' | '))
 }
 
 /** POST /api/assistant { messages: [{ role, content }], screen, branch_id } */
@@ -164,7 +203,8 @@ export async function assistant(request: Request, env: Env): Promise<Response> {
   try {
     const reply = await ask(env, [{ role: 'system', content: prompt }, ...messages])
     return json({ reply, remaining })
-  } catch {
+  } catch (error) {
+    console.error('Assistant error', errorText(error))
     return errorResponse(502, 'El asistente no pudo responder ahora. Intenta de nuevo en un momento.')
   }
 }

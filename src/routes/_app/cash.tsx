@@ -303,6 +303,7 @@ function CloseResult({
                 branchName={branchName}
                 staffName={staffName}
               />,
+              { kind: 'cash_report', branchId: result.session.branch_id },
             )
           }
         >

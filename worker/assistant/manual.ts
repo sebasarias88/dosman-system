@@ -56,7 +56,7 @@ Pantalla **Caja** (en el menú). Primero debe estar abierto el turno de caja (ve
 - Toca un pedido para verlo: **Agregar** (le suma productos al mismo pedido) o **Cobrar**.
 - **Anular un producto**: dentro del pedido, toca el botón de anular junto al producto y elige o escribe el motivo. Si el producto ya se estaba preparando, los insumos no vuelven al inventario.
 - **Anular el pedido completo**: dentro del pedido, **Anular pedido** con su motivo.
-- **Reimprimir un recibo**: en **Cobrados**, abre el pedido y usa reimprimir recibo.
+- **Reimprimir un recibo**: en **Cobrados**, abre el pedido y usa reimprimir recibo. Como la impresora abre el cajón, cada reimpresión queda registrada y les llega un aviso a los dueños.
 - Las anulaciones quedan registradas con quién y por qué, y le llegan al dueño.`,
   },
   {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { supabase } from '@/lib/supabase'
 
 /**
  * Tickets are printed with the browser's print dialog on an 80 mm thermal
@@ -26,15 +27,49 @@ function setContent(node: ReactNode) {
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
+/**
+ * Prints that are not part of a sale. The printer driver opens the cash drawer
+ * on every print job, so these are recorded (and the suspicious ones alert the
+ * owners): a reprint is the easiest way to open the drawer without charging.
+ */
+export type TrackedPrint = 'reprint_receipt' | 'reprint_kitchen' | 'manual' | 'bill' | 'cash_report'
+
+export interface PrintTracking {
+  kind: TrackedPrint
+  branchId: string
+  orderId?: string
+}
+
+export function recordPrint({ kind, branchId, orderId }: PrintTracking): void {
+  void supabase
+    .rpc('record_print', { p_branch_id: branchId, p_kind: kind, p_order_id: orderId ?? null })
+    .then(({ error }) => {
+      if (error) console.error('No se pudo registrar la impresión', error.message)
+    })
+}
+
+let printingFromApp = false
+
+/** True while the app itself is printing a ticket (any other print is manual). */
+export function isAppPrinting(): boolean {
+  return printingFromApp
+}
+
 /** Renders the ticket off-screen, waits for its images and prints it. */
-export async function printTicket(ticket: ReactNode): Promise<void> {
+export async function printTicket(ticket: ReactNode, track?: PrintTracking): Promise<void> {
   setContent(ticket)
   await nextFrame()
   await nextFrame()
   const images = Array.from(document.querySelectorAll<HTMLImageElement>('#print-root img'))
   await Promise.all(images.map((img) => img.decode().catch(() => undefined)))
-  window.print()
-  setContent(null)
+  printingFromApp = true
+  try {
+    window.print()
+  } finally {
+    printingFromApp = false
+    setContent(null)
+  }
+  if (track) recordPrint(track)
 }
 
 // ---------------------------------------------------------------------------

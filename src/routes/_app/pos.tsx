@@ -196,7 +196,7 @@ function Pos({ branch, sessionId }: { branch: Branch; sessionId: string }) {
     )
   }
 
-  function printReceipt(order: Order) {
+  function printReceipt(order: Order, reprint = false) {
     void printTicket(
       <ReceiptTicket
         order={order}
@@ -205,6 +205,8 @@ function Pos({ branch, sessionId }: { branch: Branch; sessionId: string }) {
         methods={methods}
         kind="receipt"
       />,
+      // A reprint opens the cash drawer without a sale: the owners get an alert.
+      reprint ? { kind: 'reprint_receipt', branchId: branch.id, orderId: order.id } : undefined,
     )
   }
 
@@ -331,7 +333,9 @@ function Pos({ branch, sessionId }: { branch: Branch; sessionId: string }) {
             ) : (
               <TilesSkeleton tiles={6} className="sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3" />
             ))}
-          {view === 'recent' && <RecentList sessionId={sessionId} onReprint={printReceipt} />}
+          {view === 'recent' && (
+            <RecentList sessionId={sessionId} onReprint={(order) => printReceipt(order, true)} />
+          )}
         </div>
       </section>
 

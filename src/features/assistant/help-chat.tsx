@@ -66,6 +66,9 @@ function useScreenName(): string {
   return module?.label ?? path
 }
 
+/** Same limit the server keeps per message. */
+const MAX_QUESTION = 2000
+
 export function HelpChat({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { profile, activeBranch } = useStaff()
   const screen = useScreenName()
@@ -122,7 +125,7 @@ export function HelpChat({ open, onClose }: { open: boolean; onClose: () => void
             <textarea
               aria-label="Tu pregunta"
               rows={2}
-              maxLength={800}
+              maxLength={MAX_QUESTION}
               placeholder="Escribe tu pregunta…"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -132,7 +135,8 @@ export function HelpChat({ open, onClose }: { open: boolean; onClose: () => void
                   send(draft)
                 }
               }}
-              className="min-h-11 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-[0.95rem] placeholder:text-fg-subtle focus:border-fg-subtle"
+              // Grows with long questions up to about 8 lines, then scrolls.
+              className="max-h-48 min-h-11 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-[0.95rem] [field-sizing:content] placeholder:text-fg-subtle focus:border-fg-subtle"
             />
             <Button
               type="submit"
@@ -147,6 +151,7 @@ export function HelpChat({ open, onClose }: { open: boolean; onClose: () => void
           <p className="text-xs text-fg-subtle">
             Es una inteligencia artificial y puede equivocarse. Si es algo de dinero, confírmalo con el dueño.
             {remaining !== null && ` · Te quedan ${remaining} preguntas hoy.`}
+            {draft.length > MAX_QUESTION * 0.8 && ` · ${draft.length}/${MAX_QUESTION} letras`}
           </p>
         </form>
       }
