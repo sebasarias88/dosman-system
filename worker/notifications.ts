@@ -87,6 +87,12 @@ function alertText(action: string, d: Record<string, unknown>): string {
       return `Canceló un envío entre sedes${reason}`
     case 'expense.created':
       return `Sacó ${money(d.amount)} de la caja para un gasto: ${str(d, 'description')}`
+    case 'cash.cash_out':
+      return `Sacó ${money(d.amount)} de la caja${reason}`
+    case 'purchase.create':
+      return `Pagó una compra de ${money(d.total)} con dinero de la caja${d.supplier ? ` (${str(d, 'supplier')})` : ''}`
+    case 'supplier.payment':
+      return `Pagó ${money(d.amount)} al proveedor ${str(d, 'supplier')} con dinero de la caja`
     case 'expense.voided':
       return `Anuló un gasto de ${money(d.amount)}: ${str(d, 'description')}${reason}`
     case 'product_variant.price_change':
