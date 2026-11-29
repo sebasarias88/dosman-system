@@ -13,6 +13,9 @@ export async function askAssistant(input: {
   return apiJson('/api/assistant', {
     method: 'POST',
     body: { messages: input.messages.slice(-10), screen: input.screen, branch_id: input.branchId },
+    // The server tries up to three times; past this it is better to ask again than to keep waiting.
+    timeoutMs: 60_000,
+    timeoutMessage: 'La respuesta tardó demasiado. Intenta de nuevo o haz la pregunta más corta.',
   })
 }
 

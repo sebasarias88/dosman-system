@@ -198,7 +198,11 @@ export function OrderDetailSheet({
           <Button
             variant="secondary"
             onClick={() =>
-              void printTicket(<KitchenTicket order={order} items={active} branchName={branchName} />)
+              void printTicket(<KitchenTicket order={order} items={active} branchName={branchName} />, {
+                kind: 'reprint_kitchen',
+                branchId: order.branch_id,
+                orderId: order.id,
+              })
             }
           >
             <ChefHat className="size-4" aria-hidden />
@@ -215,6 +219,7 @@ export function OrderDetailSheet({
                   methods={methods}
                   kind="bill"
                 />,
+                { kind: 'bill', branchId: order.branch_id, orderId: order.id },
               )
             }
           >
